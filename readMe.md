@@ -11,6 +11,9 @@
     ipconfig /flushdns
     ``` 
     실행
+6-1. **__위가 안 된다면__** Win+R services.msc를 연 다음
+    Host Network Service에 Properties에서 Startup: Disabled로 바꾸기
+    관리자 PowerShell에서 ```net stop SharedAccess``` 실행
 7. 추후 작성 예정
 8. **중요** 
     
