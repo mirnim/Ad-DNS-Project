@@ -91,6 +91,29 @@ ErrorEnum list_save(const DomainListStruct *list, const char *path) {
     return ERR_OK;
 }
 
+int list_contains(const DomainListStruct *list, const char *domain) {
+    char normalized[MAX_DOMAIN_SIZE];
+    if (url_to_domain(domain, normalized) != ERR_OK) return 0;
+
+    int index;
+    return find_slot(list, normalized, &index);
+}
+
+ErrorEnum list_remove(DomainListStruct *list, const char *domain) {
+    char normalized[MAX_DOMAIN_SIZE];
+    ErrorEnum err = url_to_domain(domain, normalized);
+    if (err != ERR_OK) return err;
+
+    int index;
+    if (!find_slot(list, normalized, &index)) return ERR_NOT_FOUND;
+
+    free(list->domains[index]);
+    memmove(&list->domains[index], &list->domains[index + 1],
+            (size_t)(list->length - index - 1) * sizeof(char *));
+    list->length--;
+    return ERR_OK;
+}
+
 void list_free(DomainListStruct *list) {
     for (int i = 0; i < list->length; i++) {
         free(list->domains[i]);

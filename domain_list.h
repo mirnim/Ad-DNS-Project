@@ -19,6 +19,15 @@ ErrorEnum list_add(DomainListStruct *list, const char *domain);
 // Writes one domain per line to path.
 ErrorEnum list_save(const DomainListStruct *list, const char *path);
 
+// Normalizes domain (via url_to_domain) and binary-searches list for it.
+// Returns 1 if present, 0 if absent or domain fails to normalize.
+int list_contains(const DomainListStruct *list, const char *domain);
+
+// Normalizes domain (via url_to_domain), finds it, frees its string and
+// shifts later entries down to fill the gap. Returns ERR_NOT_FOUND if
+// domain isn't in list.
+ErrorEnum list_remove(DomainListStruct *list, const char *domain);
+
 // Frees every domain string plus the domains array, and zeroes the struct.
 void list_free(DomainListStruct *list);
 

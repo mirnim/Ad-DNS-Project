@@ -5,7 +5,7 @@ CFLAGS = -Wall -Wextra -g $(shell pkg-config --cflags gtk4)
 LDLIBS = $(shell pkg-config --libs gtk4) -lws2_32
 
 TARGET = app
-SRCS = $(wildcard *.c)
+SRCS = $(wildcard *.c) $(wildcard DNS/*.c)
 OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)
@@ -17,6 +17,6 @@ $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	del /Q *.o app.exe app 2>nul
+	rm -f $(OBJS) app.exe app
 
 .PHONY: all clean
