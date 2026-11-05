@@ -3,5 +3,5 @@
 #include "../errors.h"
 
 ErrorEnum gui_start() {
-    
+    return ERR_OK;
 }

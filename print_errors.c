@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "errors.h"
+#include "print_errors.h"
 
 void print_error(ErrorEnum error) {
     switch (error) {

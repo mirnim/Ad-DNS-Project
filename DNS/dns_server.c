@@ -2,18 +2,62 @@
 #include "../errors.h"
 #include "dns_server.h"
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
+
+ErrorEnum dns_server_run() {
+
+    return ERR_OK;
+}
 
 ErrorEnum dns_server_start(){
     WSADATA wsadata;
-    SOCKET sockv4, sockv6;
+    static SOCKET sockv4, sockv6;
+    static struct sockaddr_in addrv4;
+    static struct sockaddr_in6 addrv6;
+    memset(&addrv4, 0, sizeof(addrv4));
+    memset(&addrv6, 0, sizeof(addrv6));
+
     if (WSAStartup(MAKEWORD(2, 2), &wsadata) != 0) return ERR_WINSOCK_INIT_FAILED;
 
     sockv4 = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     sockv6 = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
 
-    if (sockv4 == INVALID_SOCKET || sockv6 == INVALID_SOCKET) return ERR_SOCKET_CREATION_FAILED;
+    if (sockv4 == INVALID_SOCKET || sockv6 == INVALID_SOCKET) {
+        WSACleanup();
+        return ERR_SOCKET_CREATION_FAILED;
+    }
 
-    WSACleanup();
+    addrv4.sin_family = AF_INET;
+    addrv4.sin_addr.S_un.S_addr = inet_addr("127.0.0.1");
+    addrv4.sin_port = htons(53);
+
+    int bind_v4 = bind(sockv4, (struct sockaddr*)&addrv4, sizeof(addrv4));
+    if (bind_v4 == SOCKET_ERROR) {
+        closesocket(sockv4);
+        closesocket(sockv6);
+        WSACleanup();
+        return ERR_BIND_SOCKET_FAILED;
+    }
+    
+    addrv6.sin6_family = AF_INET6;
+    addrv6.sin6_addr = in6addr_loopback;
+    addrv6.sin6_port = htons(53);
+
+    int bind_v6 = bind(sockv6, (struct sockaddr*)&addrv6, sizeof(addrv6));
+    if (bind_v6 == SOCKET_ERROR) {
+        closesocket(sockv4);
+        closesocket(sockv6);
+        WSACleanup();
+        return ERR_BIND_SOCKET_FAILED;
+    }
+
+    return ERR_OK;
+}
+
+ErrorEnum dns_server_stop() {
+    if (WSACleanup() != 0) {
+        return ERR_WSACLEANUP_FAILED;
+    }
     return ERR_OK;
 }

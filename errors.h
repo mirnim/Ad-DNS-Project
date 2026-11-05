@@ -5,6 +5,7 @@ typedef enum {
     ERR_FILE_NOT_FOUND,
     ERR_WINSOCK_INIT_FAILED,
     ERR_SOCKET_CREATION_FAILED,
-    
+    ERR_WSACLEANUP_FAILED,
+    ERR_BIND_SOCKET_FAILED,
 } ErrorEnum;
 #endif
