@@ -1,7 +1,7 @@
 #ifndef DOMAIN_LIST_H
 #define DOMAIN_LIST_H
 
-#include "types.h"
+#include "../Core/types.h"
 
 // Reads domains from a newline-delimited file into *out (sorted, deduped
 // via list_add). If the file doesn't exist, creates an empty one and

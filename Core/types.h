@@ -2,7 +2,7 @@
 #define TYPES_H
 
 #include <stdint.h>
-#include "errors.h" // ErrorEnum lives there so DNS/GUI code sees the same type
+#include "../errors.h" // ErrorEnum lives there so DNS/GUI code sees the same type
 
 #define MAX_LIST_SIZE 1024
 #define MAX_DOMAIN_SIZE 256

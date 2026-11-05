@@ -1,7 +1,7 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
-#include "types.h"
+#include "../Core/types.h"
 
 // Reads "key=value" lines (upstream, local, enabled) from path into *out.
 // If the file doesn't exist, writes a default one (upstream=8.8.8.8:53,

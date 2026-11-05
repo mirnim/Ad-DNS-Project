@@ -1,7 +1,7 @@
 #ifndef RECORD_LOG_H
 #define RECORD_LOG_H
 
-#include "types.h"
+#include "../Core/types.h"
 #include <glib.h>
 
 // One line of connection history: which domain was queried and whether
