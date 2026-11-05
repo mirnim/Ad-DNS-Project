@@ -1,7 +1,7 @@
 #ifndef IP_DOMAIN_H
 #define IP_DOMAIN_H
 
-#include "types.h"
+#include "../Core/types.h"
 
 // Parses "a.b.c.d" or "a.b.c.d:port" into *out. Port defaults to 53 when
 // omitted. On failure *out is left untouched.

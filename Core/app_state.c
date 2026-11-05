@@ -1,7 +1,7 @@
 #include "app_state.h"
-#include "domain_list.h"
-#include "settings.h"
-#include "record_log.h"
+#include "../List/domain_list.h"
+#include "../Settings/settings.h"
+#include "../Log/record_log.h"
 #include <stdio.h>
 
 GMutex g_state_mutex;
