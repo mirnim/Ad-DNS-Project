@@ -1,1 +1,2 @@
-int dns_server(void);
+#include "../errors.h"
+ErrorEnum dns_server_start(void);
