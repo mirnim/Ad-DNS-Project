@@ -164,22 +164,20 @@ static ResolveFunc choose_action(int blocked) {
     return blocked ? block_response : forward_response;
 }
 
-int dns_server(void) {
+ErrorEnum dns_server_start(void) {
     WSADATA wsaData;
     SOCKET server_socket = INVALID_SOCKET;
     struct sockaddr_in server_addr, client_addr;
     unsigned char buffer[BUFFER_SIZE];
 
     if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
-        printf("Winsock initialization failed. Error: %d\n", WSAGetLastError());
-        return 1;
+        return ERR_WINSOCK_INIT_FAILED;
     }
 
     server_socket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (server_socket == INVALID_SOCKET) {
-        printf("Socket creation failed. Error: %d\n", WSAGetLastError());
         WSACleanup();
-        return 1;
+        return ERR_SOCKET_CREATION_FAILED;
     }
 
     g_mutex_lock(&g_state_mutex);
@@ -193,11 +191,10 @@ int dns_server(void) {
     server_addr.sin_port = htons(local.port);
 
     if (bind(server_socket, (struct sockaddr *)&server_addr, sizeof(server_addr)) == SOCKET_ERROR) {
-        printf("Bind failed. Error: %d\nRun as Administrator if port %u is blocked.\n",
-               WSAGetLastError(), local.port);
+        printf("Run as Administrator if port %u is blocked.\n", local.port);
         closesocket(server_socket);
         WSACleanup();
-        return 1;
+        return ERR_BIND_FAILED;
     }
 
     printf("DNS server is listening on %u.%u.%u.%u:%u...\n", local.a, local.b, local.c, local.d, local.port);
@@ -247,5 +244,5 @@ int dns_server(void) {
 
     closesocket(server_socket);
     WSACleanup();
-    return 0;
+    return ERR_OK;
 }

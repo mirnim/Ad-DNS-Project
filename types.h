@@ -2,19 +2,10 @@
 #define TYPES_H
 
 #include <stdint.h>
+#include "errors.h" // ErrorEnum lives there so DNS/GUI code sees the same type
 
 #define MAX_LIST_SIZE 1024
 #define MAX_DOMAIN_SIZE 256
-
-typedef enum {
-    ERR_OK = 0,
-    ERR_FILE_NOT_FOUND,
-    ERR_INVALID_FORMAT,
-    ERR_DUPLICATE,
-    ERR_NOT_FOUND,
-    ERR_LIST_FULL,
-    ERR_ALLOC_FAILED
-} ErrorEnum;
 
 typedef enum {
     DOMAIN_LIST_BLACK,

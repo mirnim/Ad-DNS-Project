@@ -1,11 +1,11 @@
 #클로드의 도움을 받은 Makefile
 
 CC = gcc
-CFLAGS = -Wall -Wextra -g $(shell pkg-config --cflags gtk4)
+CFLAGS = -Wall -Wextra -g -I. $(shell pkg-config --cflags gtk4)
 LDLIBS = $(shell pkg-config --libs gtk4) -lws2_32
 
 TARGET = app
-SRCS = $(wildcard *.c) $(wildcard DNS/*.c)
+SRCS = $(wildcard *.c) $(wildcard DNS/*.c) $(wildcard GUI/*.c)
 OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)
