@@ -2,7 +2,7 @@
 
 CC = gcc
 CFLAGS = -Wall -Wextra -g $(shell pkg-config --cflags gtk4)
-LDLIBS = $(shell pkg-config --libs gtk4)
+LDLIBS = $(shell pkg-config --libs gtk4) -lws2_32
 
 TARGET = app
 SRCS = $(wildcard *.c)
