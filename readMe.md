@@ -4,4 +4,22 @@
 3. ```C:\msys64\ucrt64\bin```를 Windows PATH에 넣음 
 4. Ad-DNS-Project 디렉토리 가서 mingw32-make 실행
 5. ```./app.exe``` 실행
-6. 추후 작성 예정
+6. DNS 서버를 바꾸기 위해 
+    ```
+    Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses 127.0.0.1
+
+    ipconfig /flushdns
+    ``` 
+    실행
+6-1. **__위가 안 된다면__** Win+R services.msc를 연 다음
+    Host Network Service에 Properties에서 Startup: Disabled로 바꾸기
+    관리자 PowerShell에서 ```net stop SharedAccess``` 실행
+7. 브라우저에서 활용할거면 DNS-over-HTTPS 끄기 (크롬에선 secure DNS)
+8. **중요** 
+    
+    DNS 서버 다시 바꾸기 위해 
+    ```
+    Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+    ipconfig /flushdns
+    ``` 
+    실행

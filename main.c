@@ -1,13 +1,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <gtk/gtk.h>
-#include "dns_main.h"
+#include "DNS/dns_server.h"
 
 // dns_main() loops forever, so run it on a background thread
 // instead of blocking the GTK main loop.
 static gpointer dns_thread(gpointer data) {
     (void)data;
-    dns_main();
+    dns_server();
     return NULL;
 }
 

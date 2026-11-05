@@ -1,1 +1,0 @@
-int dns_main(void);
