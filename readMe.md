@@ -4,4 +4,19 @@
 3. ```C:\msys64\ucrt64\bin```를 Windows PATH에 넣음 
 4. Ad-DNS-Project 디렉토리 가서 mingw32-make 실행
 5. ```./app.exe``` 실행
-6. 추후 작성 예정
+6. DNS 서버를 바꾸기 위해 
+    ```
+    Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses 127.0.0.1
+
+    ipconfig /flushdns
+    ``` 
+    실행
+7. 추후 작성 예정
+8. **중요** 
+    
+    DNS 서버 다시 바꾸기 위해 
+    ```
+    Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+    ipconfig /flushdns
+    ``` 
+    실행
