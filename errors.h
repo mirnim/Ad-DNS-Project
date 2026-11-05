@@ -1,3 +1,5 @@
+#ifndef ERRORS_H
+#define ERRORS_H
 typedef enum {
     ERR_OK = 0,
     ERR_FILE_NOT_FOUND,
@@ -5,3 +7,4 @@ typedef enum {
     ERR_SOCKET_CREATION_FAILED,
     
 } ErrorEnum;
+#endif

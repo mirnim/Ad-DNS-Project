@@ -1,15 +1,13 @@
 #include <stdlib.h>
-#include "dns_server.h"
 #include "../errors.h"
-#include <windows.h>
+#include "dns_server.h"
 #include <winsock2.h>
-#pragma comment(lib,"Ws2_32.lib")
+#include <windows.h>
 
 ErrorEnum dns_server_start(){
     WSADATA wsadata;
     SOCKET sockv4, sockv6;
     if (WSAStartup(MAKEWORD(2, 2), &wsadata) != 0) return ERR_WINSOCK_INIT_FAILED;
-    else printf("WSAStartup succeeded\n");
 
     sockv4 = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     sockv6 = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
