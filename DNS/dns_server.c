@@ -7,6 +7,7 @@
 #include "../errors.h"
 #include "dns_server.h"
 #include <string.h>
+#include <stdbool.h>
 
 SOCKET sockv4, sockv6;
 
@@ -20,7 +21,7 @@ ErrorEnum dns_server_run() {
     return ERR_OK;
 }
 
-ErrorEnum dns_server_start(){
+ErrorEnum dns_server_start(bool ipv6_enabled){
     WSADATA wsadata;
     struct sockaddr_in addrv4;
     struct sockaddr_in6 addrv6;
@@ -30,9 +31,9 @@ ErrorEnum dns_server_start(){
     if (WSAStartup(MAKEWORD(2, 2), &wsadata) != 0) return ERR_WINSOCK_INIT_FAILED;
 
     sockv4 = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    sockv6 = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    if (ipv6_enabled) sockv6 = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
 
-    if (sockv4 == INVALID_SOCKET || sockv6 == INVALID_SOCKET) {
+    if (sockv4 == INVALID_SOCKET || (ipv6_enabled && sockv6 == INVALID_SOCKET)) {
         if (sockv4 != INVALID_SOCKET) closesocket(sockv4);
         if (sockv6 != INVALID_SOCKET) closesocket(sockv6);
         WSACleanup();
@@ -46,21 +47,23 @@ ErrorEnum dns_server_start(){
     int bind_v4 = bind(sockv4, (struct sockaddr*)&addrv4, sizeof(addrv4));
     if (bind_v4 == SOCKET_ERROR) {
         closesocket(sockv4);
-        closesocket(sockv6);
+        if (ipv6_enabled) closesocket(sockv6);
         WSACleanup();
         return ERR_BIND_SOCKET_FAILED;
     }
     
-    addrv6.sin6_family = AF_INET6;
-    addrv6.sin6_addr = in6addr_loopback;
-    addrv6.sin6_port = htons(53);
+    if (ipv6_enabled) {
+        addrv6.sin6_family = AF_INET6;
+        addrv6.sin6_addr = in6addr_loopback;
+        addrv6.sin6_port = htons(53);
 
-    int bind_v6 = bind(sockv6, (struct sockaddr*)&addrv6, sizeof(addrv6));
-    if (bind_v6 == SOCKET_ERROR) {
-        closesocket(sockv4);
-        closesocket(sockv6);
-        WSACleanup();
-        return ERR_BIND_SOCKET_FAILED;
+        int bind_v6 = bind(sockv6, (struct sockaddr*)&addrv6, sizeof(addrv6));
+        if (bind_v6 == SOCKET_ERROR) {
+            closesocket(sockv4);
+            if (ipv6_enabled) closesocket(sockv6);
+            WSACleanup();
+            return ERR_BIND_SOCKET_FAILED;
+        }
     }
 
     return ERR_OK;
@@ -68,7 +71,9 @@ ErrorEnum dns_server_start(){
 
 ErrorEnum dns_server_stop() {
     closesocket(sockv4);
-    closesocket(sockv6);
+    if (sockv6 != INVALID_SOCKET) {
+        closesocket(sockv6);
+    }
     if (WSACleanup() != 0) {
         return ERR_WSACLEANUP_FAILED;
     }

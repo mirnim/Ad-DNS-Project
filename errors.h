@@ -12,6 +12,5 @@ typedef enum {
     ERR_SOCKET_CREATION_FAILED,
     ERR_WSACLEANUP_FAILED,
     ERR_BIND_SOCKET_FAILED,
-    ERR_BIND_FAILED,
 } ErrorEnum;
 #endif
