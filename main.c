@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include <glib.h>
 #include "DNS/dns_server.h"
 #include "GUI/gui.h"
 #include "errors.h"

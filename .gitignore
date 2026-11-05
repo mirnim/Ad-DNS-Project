@@ -1,2 +1,10 @@
 *.o
 *.exe
+app
+
+# Generated at runtime by app_state_init(); each has a default
+# auto-created on first run, so they don't belong in version control.
+settings.txt
+blacklist.txt
+whitelist.txt
+log.txt

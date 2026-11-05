@@ -17,6 +17,6 @@ $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	del /Q *.o DNS\*.o GUI\*.o app.exe app 2>nul
+	rm -f $(OBJS) app.exe app
 
 .PHONY: all clean

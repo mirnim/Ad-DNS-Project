@@ -1,4 +1,5 @@
-#include "gtk/gtk.h"
+#include <stdio.h>
+#include <gtk/gtk.h>
 #include "gui.h"
 #include "../errors.h"
 
