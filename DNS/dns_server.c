@@ -6,9 +6,14 @@
 #include <stdlib.h>
 #include "../errors.h"
 #include "dns_server.h"
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <windows.h>
+#include <string.h>
+
+SOCKET sockv4, sockv6;
+
+ErrorEnum dns_handle_query() {
+
+    return ERR_OK;
+}
 
 ErrorEnum dns_server_run() {
 
@@ -17,9 +22,8 @@ ErrorEnum dns_server_run() {
 
 ErrorEnum dns_server_start(){
     WSADATA wsadata;
-    static SOCKET sockv4, sockv6;
-    static struct sockaddr_in addrv4;
-    static struct sockaddr_in6 addrv6;
+    struct sockaddr_in addrv4;
+    struct sockaddr_in6 addrv6;
     memset(&addrv4, 0, sizeof(addrv4));
     memset(&addrv6, 0, sizeof(addrv6));
 
@@ -29,6 +33,8 @@ ErrorEnum dns_server_start(){
     sockv6 = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
 
     if (sockv4 == INVALID_SOCKET || sockv6 == INVALID_SOCKET) {
+        if (sockv4 != INVALID_SOCKET) closesocket(sockv4);
+        if (sockv6 != INVALID_SOCKET) closesocket(sockv6);
         WSACleanup();
         return ERR_SOCKET_CREATION_FAILED;
     }
@@ -61,6 +67,8 @@ ErrorEnum dns_server_start(){
 }
 
 ErrorEnum dns_server_stop() {
+    closesocket(sockv4);
+    closesocket(sockv6);
     if (WSACleanup() != 0) {
         return ERR_WSACLEANUP_FAILED;
     }
