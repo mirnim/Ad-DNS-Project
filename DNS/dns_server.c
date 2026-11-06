@@ -6,9 +6,43 @@
 #include <stdlib.h>
 #include "../errors.h"
 #include "dns_server.h"
+#include "../List/ip_domain.h"
 #include <string.h>
 
 SOCKET sockv4, sockv6;
+
+// Converts our own IPStruct (Core/types.h) into the sockaddr_in/sockaddr_in6
+// winsock uses for bind()/sendto(). Written into a sockaddr_storage so one
+// function can hand back either address family; *out_len is the size the
+// caller should pass to bind()/connect() for the family that was written.
+static ErrorEnum ip_struct_to_sockaddr(const IPStruct *ip, struct sockaddr_storage *out, int *out_len) {
+    memset(out, 0, sizeof(*out));
+
+    if (ip->type == IP_TYPE_V4) {
+        struct sockaddr_in *addr = (struct sockaddr_in *)out;
+        addr->sin_family = AF_INET;
+        addr->sin_port = htons(ip->ip.ipv4.port);
+        addr->sin_addr.S_un.S_un_b.s_b1 = ip->ip.ipv4.a;
+        addr->sin_addr.S_un.S_un_b.s_b2 = ip->ip.ipv4.b;
+        addr->sin_addr.S_un.S_un_b.s_b3 = ip->ip.ipv4.c;
+        addr->sin_addr.S_un.S_un_b.s_b4 = ip->ip.ipv4.d;
+        *out_len = sizeof(*addr);
+        return ERR_OK;
+    }
+
+    if (ip->type == IP_TYPE_V6) {
+        struct sockaddr_in6 *addr = (struct sockaddr_in6 *)out;
+        addr->sin6_family = AF_INET6;
+        addr->sin6_port = htons(ip->ip.ipv6.port);
+        for (int i = 0; i < 8; i++) {
+            addr->sin6_addr.u.Word[i] = htons(ip->ip.ipv6.segments[i]);
+        }
+        *out_len = sizeof(*addr);
+        return ERR_OK;
+    }
+
+    return ERR_INVALID_FORMAT;
+}
 
 ErrorEnum dns_handle_query() {
 
@@ -22,10 +56,17 @@ ErrorEnum dns_server_run() {
 
 ErrorEnum dns_server_start(){
     WSADATA wsadata;
-    struct sockaddr_in addrv4;
-    struct sockaddr_in6 addrv6;
-    memset(&addrv4, 0, sizeof(addrv4));
-    memset(&addrv6, 0, sizeof(addrv6));
+    struct sockaddr_storage addrv4, addrv6;
+    int addrv4_len, addrv6_len;
+
+    IPStruct ip_v4;
+    if (ip_parse("127.0.0.1:53", &ip_v4) != ERR_OK) return ERR_INVALID_FORMAT;
+
+    IPStruct ip_v6;
+    ip_v6.type = IP_TYPE_V6;
+    memset(ip_v6.ip.ipv6.segments, 0, sizeof(ip_v6.ip.ipv6.segments));
+    ip_v6.ip.ipv6.segments[7] = 1; // ::1 loopback
+    ip_v6.ip.ipv6.port = 53;
 
     if (WSAStartup(MAKEWORD(2, 2), &wsadata) != 0) return ERR_WINSOCK_INIT_FAILED;
 
@@ -39,23 +80,23 @@ ErrorEnum dns_server_start(){
         return ERR_SOCKET_CREATION_FAILED;
     }
 
-    addrv4.sin_family = AF_INET;
-    addrv4.sin_addr.S_un.S_addr = inet_addr("127.0.0.1");
-    addrv4.sin_port = htons(53);
+    if (ip_struct_to_sockaddr(&ip_v4, &addrv4, &addrv4_len) != ERR_OK ||
+        ip_struct_to_sockaddr(&ip_v6, &addrv6, &addrv6_len) != ERR_OK) {
+        closesocket(sockv4);
+        closesocket(sockv6);
+        WSACleanup();
+        return ERR_INVALID_FORMAT;
+    }
 
-    int bind_v4 = bind(sockv4, (struct sockaddr*)&addrv4, sizeof(addrv4));
+    int bind_v4 = bind(sockv4, (struct sockaddr*)&addrv4, addrv4_len);
     if (bind_v4 == SOCKET_ERROR) {
         closesocket(sockv4);
         closesocket(sockv6);
         WSACleanup();
         return ERR_BIND_SOCKET_FAILED;
     }
-    
-    addrv6.sin6_family = AF_INET6;
-    addrv6.sin6_addr = in6addr_loopback;
-    addrv6.sin6_port = htons(53);
 
-    int bind_v6 = bind(sockv6, (struct sockaddr*)&addrv6, sizeof(addrv6));
+    int bind_v6 = bind(sockv6, (struct sockaddr*)&addrv6, addrv6_len);
     if (bind_v6 == SOCKET_ERROR) {
         closesocket(sockv4);
         closesocket(sockv6);
