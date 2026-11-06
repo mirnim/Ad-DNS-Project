@@ -5,6 +5,6 @@
 #include "../errors.h"
 
 ErrorEnum dns_server_start(bool ipv6_enabled);
-ErrorEnum dns_server_stop(void);
+ErrorEnum dns_server_stop(ErrorEnum error);
 
 #endif
