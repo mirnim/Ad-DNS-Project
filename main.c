@@ -5,11 +5,10 @@
 #include "print_errors.h"
 
 int main() {
-    ErrorEnum err = dns_server_start(true);
+    ErrorEnum err = gui_start();
     if (err != ERR_OK) {
         print_error(err);
-        return 1;
     }
-    gui_start();
+    dns_server_stop(ERR_OK);
     return 0;
 }

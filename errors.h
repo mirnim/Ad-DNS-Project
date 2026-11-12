@@ -14,5 +14,6 @@ typedef enum {
     ERR_BIND_SOCKET_FAILED,
     ERR_UPSTREAM_QUERY_FAILED,
     ERR_BAD_REPLY,
+    ERR_GUI_INIT_FAILED,
 } ErrorEnum;
 #endif

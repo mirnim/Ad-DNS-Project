@@ -40,6 +40,9 @@ void print_error(ErrorEnum error) {
         case ERR_BAD_REPLY:
             printf("Bad reply from upstream DNS\n");
             break;
+        case ERR_GUI_INIT_FAILED:
+            printf("Failed to initialize GUI\n");
+            break;
         default:
             printf("Unknown error\n");
             break;
