@@ -42,6 +42,8 @@ void print_error(ErrorEnum error) {
             break;
         case ERR_GUI_INIT_FAILED:
             printf("Failed to initialize GUI\n");
+        case ERR_QUERY_BLOCKED:
+            printf("Query blocked by filter\n");
             break;
         default:
             printf("Unknown error\n");

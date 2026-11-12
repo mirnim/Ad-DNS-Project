@@ -15,5 +15,6 @@ typedef enum {
     ERR_UPSTREAM_QUERY_FAILED,
     ERR_BAD_REPLY,
     ERR_GUI_INIT_FAILED,
+    ERR_QUERY_BLOCKED,
 } ErrorEnum;
 #endif
