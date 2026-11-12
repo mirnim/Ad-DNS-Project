@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "errors.h"
 #include "print_errors.h"
-
+// 에러 출력 텍스트는 AI가 작성
 void print_error(ErrorEnum error) {
     switch (error) {
         case ERR_OK:
@@ -31,8 +31,17 @@ void print_error(ErrorEnum error) {
         case ERR_SOCKET_CREATION_FAILED:
             printf("Failed to create socket\n");
             break;
-        case ERR_BIND_FAILED:
+        case ERR_BIND_SOCKET_FAILED:
             printf("Failed to bind socket\n");
+            break;
+        case ERR_UPSTREAM_QUERY_FAILED:
+            printf("Failed to query upstream DNS\n");
+            break;
+        case ERR_BAD_REPLY:
+            printf("Bad reply from upstream DNS\n");
+            break;
+        case ERR_QUERY_BLOCKED:
+            printf("Query blocked by filter\n");
             break;
         default:
             printf("Unknown error\n");
