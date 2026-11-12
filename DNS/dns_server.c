@@ -24,9 +24,7 @@ static ErrorEnum dns_handle_query(const char *query, int query_len, char *reply,
     int from_len = sizeof(from);
     int n;
     while ((n = recvfrom(cloudflare_sock, reply, reply_size, 0, (struct sockaddr*)&from, &from_len)) == SOCKET_ERROR) {
-        if (WSAGetLastError() != WSAEWOULDBLOCK) {
-            return ERR_UPSTREAM_QUERY_FAILED;
-        }
+        return ERR_UPSTREAM_QUERY_FAILED;
     }
     if (from.sin_addr.s_addr != cloudflare_addr.sin_addr.s_addr) {
         return ERR_UPSTREAM_QUERY_FAILED;
@@ -40,6 +38,7 @@ static ErrorEnum dns_handle_query(const char *query, int query_len, char *reply,
 }
 
 static gpointer dns_server_run(gpointer data) {
+    (void)data;
     char query[4096], reply[4096];
     fd_set readfds;
     int reply_len; 
@@ -86,6 +85,9 @@ ErrorEnum dns_server_start(bool ipv6_enabled){
     WSADATA wsadata;
     struct sockaddr_in addrv4;
     struct sockaddr_in6 addrv6;
+
+    if (dns_thread) return ERR_OK;
+
     memset(&addrv4, 0, sizeof(addrv4));
     memset(&cloudflare_addr, 0, sizeof(cloudflare_addr));
     memset(&addrv6, 0, sizeof(addrv6));
@@ -115,7 +117,7 @@ ErrorEnum dns_server_start(bool ipv6_enabled){
     }
     
     cloudflare_addr.sin_family = AF_INET;
-    cloudflare_addr.sin_addr.S_un.S_addr = inet_addr("1.1.1.1");
+    cloudflare_addr.sin_addr.S_un.S_addr = inet_addr("1.0.0.1");
     cloudflare_addr.sin_port = htons(53);
 
 
@@ -137,6 +139,7 @@ ErrorEnum dns_server_start(bool ipv6_enabled){
 }
 
 ErrorEnum dns_server_stop(ErrorEnum error) {
+    if (!dns_thread) return error;
     g_atomic_int_set(&running, 0);
     if (dns_thread) {
         g_thread_join(dns_thread);
