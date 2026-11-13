@@ -16,7 +16,7 @@ static GtkWidget* build_dns_elements() {
     GtkWidget* dns_switch = gtk_switch_new();
     gtk_box_append(GTK_BOX(vbox), hbox);
 
-    gtk_widget_set_halign(dns_switch, GTK_ALIGN_CENTER);
+    gtk_widget_set_halign(hbox, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(hbox), dns_switch);
 
     return vbox;
