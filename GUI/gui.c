@@ -191,8 +191,9 @@ static void on_save_upstream_clicked(GtkButton *button, gpointer user_data) {
 static GtkWidget* build_settings_page() {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 20);
 
-    GtkWidget *enabled_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    GtkWidget *enabled_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 20);
     GtkWidget *enabled_label = gtk_label_new("필터링 사용");
+    gtk_widget_set_margin_start(enabled_label, 20);
     GtkWidget *enabled_switch = gtk_switch_new();
 
     char upstream_buf[22];
@@ -205,8 +206,9 @@ static GtkWidget* build_settings_page() {
     gtk_box_append(GTK_BOX(enabled_hbox), enabled_switch);
     g_signal_connect(enabled_switch, "state-set", G_CALLBACK(on_filter_enabled_toggled), NULL);
 
-    GtkWidget *upstream_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    GtkWidget *upstream_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 20);
     GtkWidget *upstream_label = gtk_label_new("상위 DNS 서버");
+    gtk_widget_set_margin_start(upstream_label, 30);
     GtkWidget *upstream_entry = gtk_entry_new();
     gtk_editable_set_text(GTK_EDITABLE(upstream_entry), upstream_buf);
     GtkWidget *save_btn = gtk_button_new_with_label("저장");
