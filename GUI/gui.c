@@ -7,13 +7,18 @@
 
 static GtkWidget* build_dns_elements() {
     GtkWidget* vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 100);
-    GtkWidget* hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 40);
+    GtkWidget* hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 20);
     GtkWidget* dns_switch = gtk_switch_new();
+    GtkWidget* dns_switch_label = gtk_label_new("DNS Server Activate");
+    gtk_widget_add_css_class(dns_switch_label, "title-2");
+    gtk_widget_add_css_class(dns_switch, "big-switch");
+
     gtk_box_append(GTK_BOX(vbox), hbox);
     
     gtk_widget_set_halign(hbox, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(hbox), dns_switch);
-    
+    gtk_box_append(GTK_BOX(hbox), dns_switch_label);
+
     return vbox;
 }
 
@@ -50,7 +55,10 @@ static GtkWidget* build_gui() {
 
 static void activate(GtkApplication *app, gpointer data) {
     (void)data;
-
+    GtkCssProvider *css_provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_path(css_provider, "GUI/gtk-style.css");
+    gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css_provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(css_provider);
     GtkWidget *window = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(window), "Ad-DNS Program");
     gtk_window_set_default_size(GTK_WINDOW(window), 800, 800);
