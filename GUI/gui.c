@@ -210,7 +210,7 @@ static GtkWidget* build_dns_elements() {
     GtkWidget* dns_switch = gtk_switch_new();
     GtkWidget* dns_switch_label = gtk_label_new("DNS Server Activate");
     GtkWidget* status_label = gtk_label_new("Stopped");
-    GtkWidget* hint_label = gtk_label_new("켜면 Windows DNS가 127.0.0.1로 바뀌고, 끄거나 앱을 닫으면 원래대로 돌아갑니다 (관리자 권한 필요)");
+    GtkWidget* hint_label = gtk_label_new("켜면 Windows DNS가 127.0.0.1로 바뀜\n끄거나 앱 닫으면 원래대로 복구 (관리자 권한 필요)");
     gtk_widget_add_css_class(dns_switch_label, "title-2");
     gtk_widget_add_css_class(dns_switch, "big-switch");
     gtk_widget_add_css_class(status_label, "title-4");
