@@ -53,6 +53,7 @@ typedef struct {
     IPStruct upstream; // real DNS server to forward non-blocked queries to
     IPStruct local;     // address/port this app's DNS server binds to
     int enabled;         // whether black/whitelist filtering is active
+    int ipv6_enabled;    // whether the DNS server also listens on ::1 (applied on next start)
 } Settings;
 
 #endif

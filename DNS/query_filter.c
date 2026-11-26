@@ -29,6 +29,19 @@ ErrorEnum dns_query_extract_domain(const char *query, int query_len, char *domai
     return ERR_OK;
 }
 
+// True if domain or any of its parent domains is in list, so that a
+// blacklisted "doubleclick.net" also matches "ad.doubleclick.net".
+// Caller must hold g_state_mutex.
+static bool list_contains_domain_or_parent(const DomainListStruct *list, const char *domain) {
+    const char *p = domain;
+    while (p != NULL && *p != '\0') {
+        if (list_contains(list, p)) return true;
+        p = strchr(p, '.');
+        if (p != NULL) p++; // step past the dot to the parent domain
+    }
+    return false;
+}
+
 bool dns_query_is_allowed(const char *query, int query_len) {
     char domain[MAX_DOMAIN_SIZE];
     if (dns_query_extract_domain(query, query_len, domain) != ERR_OK) {
@@ -36,8 +49,8 @@ bool dns_query_is_allowed(const char *query, int query_len) {
     }
 
     g_mutex_lock(&g_state_mutex);
-    bool whitelisted = list_contains(&g_whitelist, domain) != 0;
-    bool blacklisted = g_settings.enabled && list_contains(&g_blacklist, domain) != 0;
+    bool whitelisted = list_contains_domain_or_parent(&g_whitelist, domain);
+    bool blacklisted = g_settings.enabled && list_contains_domain_or_parent(&g_blacklist, domain);
     g_mutex_unlock(&g_state_mutex);
 
     bool allowed = whitelisted || !blacklisted;

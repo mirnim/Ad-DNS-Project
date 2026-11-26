@@ -7,7 +7,8 @@
 static const Settings DEFAULT_SETTINGS = {
     .upstream = { .ip = { .ipv4 = { 8, 8, 8, 8, 53 } }, .type = IP_TYPE_V4 },
     .local    = { .ip = { .ipv4 = { 127, 0, 0, 1, 53 } }, .type = IP_TYPE_V4 },
-    .enabled  = 1
+    .enabled  = 1,
+    .ipv6_enabled = 1
 };
 
 ErrorEnum settings_load(const char *path, Settings *out) {
@@ -40,6 +41,11 @@ ErrorEnum settings_load(const char *path, Settings *out) {
             if (value[0] != '0' && value[0] != '1') { fclose(f); return ERR_INVALID_FORMAT; }
             tmp.enabled = (value[0] == '1');
             seen_enabled = 1;
+        } else if (strcmp(key, "ipv6") == 0) {
+            // Optional key: older settings.txt files don't have it, so it
+            // keeps the default (1) instead of failing the whole load.
+            if (value[0] != '0' && value[0] != '1') { fclose(f); return ERR_INVALID_FORMAT; }
+            tmp.ipv6_enabled = (value[0] == '1');
         }
     }
     fclose(f);
@@ -60,6 +66,7 @@ ErrorEnum settings_save(const char *path, const Settings *s) {
     ip_format(&s->local.ip.ipv4, buf);
     fprintf(f, "local=%s\n", buf);
     fprintf(f, "enabled=%d\n", s->enabled ? 1 : 0);
+    fprintf(f, "ipv6=%d\n", s->ipv6_enabled ? 1 : 0);
 
     fclose(f);
     return ERR_OK;

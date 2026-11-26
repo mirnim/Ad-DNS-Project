@@ -13,7 +13,9 @@ ErrorEnum dns_query_extract_domain(const char *query, int query_len, char *domai
 
 // Decides whether a raw DNS query should be forwarded upstream ("passes")
 // or blocked, based on g_settings.enabled, g_blacklist and g_whitelist
-// (Core/app_state.h). A whitelisted domain always passes; a blacklisted
+// (Core/app_state.h). A domain matches a list entry if it equals the entry
+// or is a subdomain of it ("ad.example.com" matches "example.com").
+// A whitelisted domain always passes; a blacklisted
 // domain is blocked only while filtering is enabled. Also pushes a
 // LogRecord for the query via record_log_push.
 // Returns true if the query should be forwarded, false if it should be
