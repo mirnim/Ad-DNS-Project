@@ -3,6 +3,23 @@
 
 #include "../Core/types.h"
 
+// Default PowerShell commands for the DNS switch. They change every adapter
+// that has a default internet route (found by interface number, so adapter
+// names like "Wi-Fi"/"이더넷" don't matter), then flush Windows' DNS cache.
+#define DEFAULT_DNS_APPLY_CMD \
+    "Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Select-Object -ExpandProperty ifIndex -Unique | " \
+    "ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_ -ServerAddresses '127.0.0.1','::1' }; " \
+    "ipconfig /flushdns"
+#define DEFAULT_DNS_RESET_CMD \
+    "Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Select-Object -ExpandProperty ifIndex -Unique | " \
+    "ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_ -ResetServerAddresses }; " \
+    "ipconfig /flushdns"
+
+// Sets s->dns_apply_cmd / s->dns_reset_cmd. An empty (or all-space) command
+// means "use the default". Returns ERR_INVALID_FORMAT if it's too long.
+ErrorEnum settings_set_dns_apply_cmd(Settings *s, const char *cmd);
+ErrorEnum settings_set_dns_reset_cmd(Settings *s, const char *cmd);
+
 // Reads "key=value" lines (upstream, local, enabled) from path into *out.
 // If the file doesn't exist, writes a default one (upstream=8.8.8.8:53,
 // local=127.0.0.1:53, enabled=1) and returns ERR_FILE_NOT_FOUND, with *out

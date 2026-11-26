@@ -16,5 +16,7 @@ typedef enum {
     ERR_BAD_REPLY,
     ERR_GUI_INIT_FAILED,
     ERR_QUERY_BLOCKED,
+    ERR_DNS_CONFIG_CANCELLED,
+    ERR_DNS_CONFIG_FAILED,
 } ErrorEnum;
 #endif

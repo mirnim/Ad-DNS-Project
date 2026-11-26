@@ -19,6 +19,8 @@ const char *error_message(ErrorEnum error) {
         case ERR_BAD_REPLY:              return "Bad reply from upstream DNS";
         case ERR_GUI_INIT_FAILED:        return "Failed to initialize GUI";
         case ERR_QUERY_BLOCKED:          return "Query blocked by filter";
+        case ERR_DNS_CONFIG_CANCELLED:   return "Administrator permission was denied, so Windows DNS was not changed";
+        case ERR_DNS_CONFIG_FAILED:      return "Failed to change Windows DNS settings (check the command in Settings)";
         default:                         return "Unknown error";
     }
 }

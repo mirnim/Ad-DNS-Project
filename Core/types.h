@@ -6,6 +6,7 @@
 
 #define MAX_LIST_SIZE 1024
 #define MAX_DOMAIN_SIZE 256
+#define MAX_CMD_SIZE 1024
 
 typedef enum {
     DOMAIN_LIST_BLACK,
@@ -54,6 +55,10 @@ typedef struct {
     IPStruct local;     // address/port this app's DNS server binds to
     int enabled;         // whether black/whitelist filtering is active
     int ipv6_enabled;    // whether the DNS server also listens on ::1 (applied on next start)
+    // PowerShell commands run (as administrator) when the DNS switch turns
+    // on/off, to point Windows' DNS at this app and back. Empty = default.
+    char dns_apply_cmd[MAX_CMD_SIZE];
+    char dns_reset_cmd[MAX_CMD_SIZE];
 } Settings;
 
 #endif

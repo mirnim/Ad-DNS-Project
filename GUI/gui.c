@@ -10,6 +10,7 @@
 #include "../List/ip_domain.h"
 #include "../Settings/settings.h"
 #include "../Log/record_log.h"
+#include "../DNS/system_dns.h"
 
 // Destroy-notify for g_signal_connect_data: GTK calls it with
 // (data, closure), so it needs this exact signature (casting g_free to
@@ -27,31 +28,179 @@ static void set_status(GtkLabel *label, const char *text, const char *css_class)
     if (css_class) gtk_widget_add_css_class(GTK_WIDGET(label), css_class);
 }
 
+// DNS switch -----------------------------------------------------------------
+//
+// Switch on:  start the DNS server, then point Windows' DNS at it.
+// Switch off: point Windows' DNS back, then stop the server.
+// Closing the app also points Windows' DNS back (see on_app_shutdown).
+//
+// Changing Windows' DNS runs a PowerShell command as administrator, which
+// shows a UAC prompt and can take a while, so it runs on a worker thread
+// (GTask) and the switch is greyed out until it finishes.
+
+static void on_dns_switch_toggled(GObject *object, GParamSpec *pspec, gpointer user_data);
+
+typedef enum { DNS_OP_APPLY, DNS_OP_RESET } DnsOpKind;
+
+typedef struct {
+    DnsOpKind kind;
+    char *cmd;
+} DnsOpData;
+
+static struct {
+    GtkSwitch *sw;
+    GtkLabel *status;
+    bool ipv6;
+} dns_ui;
+
+static gint dns_op_running = 0; // set while a worker is changing Windows' DNS
+
+static void dns_op_data_free(gpointer data) {
+    DnsOpData *d = data;
+    g_free(d->cmd);
+    g_free(d);
+}
+
+// Copy of the configured command (or the default if it's empty).
+static char *dns_command(DnsOpKind kind) {
+    g_mutex_lock(&g_state_mutex);
+    const char *cmd = (kind == DNS_OP_APPLY) ? g_settings.dns_apply_cmd : g_settings.dns_reset_cmd;
+    if (cmd[0] == '\0') cmd = (kind == DNS_OP_APPLY) ? DEFAULT_DNS_APPLY_CMD : DEFAULT_DNS_RESET_CMD;
+    char *copy = g_strdup(cmd);
+    g_mutex_unlock(&g_state_mutex);
+    return copy;
+}
+
+// Moves the switch without running on_dns_switch_toggled again.
+static void set_switch_silently(gboolean active) {
+    if (dns_ui.sw == NULL) return;
+    g_signal_handlers_block_by_func(dns_ui.sw, on_dns_switch_toggled, dns_ui.status);
+    gtk_switch_set_active(dns_ui.sw, active);
+    g_signal_handlers_unblock_by_func(dns_ui.sw, on_dns_switch_toggled, dns_ui.status);
+}
+
+static void show_running_status(void) {
+    set_status(dns_ui.status,
+               dns_ui.ipv6 ? "Running on 127.0.0.1:53 and [::1]:53 · Windows DNS → 127.0.0.1"
+                           : "Running on 127.0.0.1:53 · Windows DNS → 127.0.0.1",
+               "success");
+}
+
+static void dns_op_worker(GTask *task, gpointer source, gpointer task_data, GCancellable *cancellable) {
+    (void)source;
+    (void)cancellable;
+    DnsOpData *d = task_data;
+    ErrorEnum err = (d->kind == DNS_OP_APPLY) ? system_dns_apply(d->cmd) : system_dns_reset(d->cmd);
+    g_atomic_int_set(&dns_op_running, 0);
+    g_task_return_int(task, err);
+}
+
+// Runs on the GTK thread once the worker is done.
+static void on_dns_op_done(GObject *source, GAsyncResult *result, gpointer user_data) {
+    (void)source;
+    DnsOpKind kind = (DnsOpKind)GPOINTER_TO_INT(user_data);
+    ErrorEnum err = (ErrorEnum)g_task_propagate_int(G_TASK(result), NULL);
+    if (dns_ui.sw == NULL) return; // window already closed
+    gtk_widget_set_sensitive(GTK_WIDGET(dns_ui.sw), TRUE);
+
+    if (kind == DNS_OP_APPLY) {
+        if (err == ERR_OK) {
+            show_running_status();
+        } else {
+            // Couldn't point Windows at us (e.g. UAC denied): undo the start.
+            print_error(err);
+            dns_server_stop(ERR_OK);
+            set_switch_silently(FALSE);
+            set_status(dns_ui.status, error_message(err), "error");
+        }
+    } else {
+        if (err == ERR_OK) {
+            ErrorEnum stop_err = dns_server_stop(ERR_OK);
+            if (stop_err != ERR_OK) print_error(stop_err);
+            set_status(dns_ui.status, "Stopped", "dim-label");
+        } else {
+            // Windows still points at 127.0.0.1; stopping the server now
+            // would break the internet, so keep it running.
+            print_error(err);
+            set_switch_silently(TRUE);
+            char *msg = g_strdup_printf("%s — Windows DNS가 아직 127.0.0.1이라 서버를 계속 실행합니다", error_message(err));
+            set_status(dns_ui.status, msg, "error");
+            g_free(msg);
+        }
+    }
+}
+
+static void run_dns_op_async(DnsOpKind kind) {
+    DnsOpData *d = g_new(DnsOpData, 1);
+    d->kind = kind;
+    d->cmd = dns_command(kind);
+
+    gtk_widget_set_sensitive(GTK_WIDGET(dns_ui.sw), FALSE);
+    g_atomic_int_set(&dns_op_running, 1);
+
+    GTask *task = g_task_new(NULL, NULL, on_dns_op_done, GINT_TO_POINTER(kind));
+    g_task_set_task_data(task, d, dns_op_data_free);
+    g_task_run_in_thread(task, dns_op_worker);
+    g_object_unref(task);
+}
+
 static void on_dns_switch_toggled(GObject *object, GParamSpec *pspec, gpointer user_data) {
     (void)pspec;
+    (void)user_data;
     GtkSwitch *sw = GTK_SWITCH(object);
-    GtkLabel *status_label = GTK_LABEL(user_data);
 
     if (gtk_switch_get_active(sw)) {
         g_mutex_lock(&g_state_mutex);
-        bool ipv6 = g_settings.ipv6_enabled != 0;
+        dns_ui.ipv6 = g_settings.ipv6_enabled != 0;
         g_mutex_unlock(&g_state_mutex);
 
-        ErrorEnum err = dns_server_start(ipv6);
+        ErrorEnum err = dns_server_start(dns_ui.ipv6);
         if (err != ERR_OK) {
             print_error(err);
-            // Flipping the switch back re-runs this handler (the "off"
-            // branch), which sets "Stopped" -- so set the error text after.
-            gtk_switch_set_active(sw, FALSE);
-            set_status(status_label, error_message(err), "error");
+            set_switch_silently(FALSE);
+            set_status(dns_ui.status, error_message(err), "error");
             return;
         }
-        set_status(status_label, ipv6 ? "Running on 127.0.0.1:53 and [::1]:53" : "Running on 127.0.0.1:53", "success");
+        set_status(dns_ui.status, "Windows DNS를 127.0.0.1로 바꾸는 중… (관리자 권한 요청)", "dim-label");
+        run_dns_op_async(DNS_OP_APPLY);
+    }
+    else if (system_dns_is_applied()) {
+        set_status(dns_ui.status, "Windows DNS를 원래대로 되돌리는 중… (관리자 권한 요청)", "dim-label");
+        run_dns_op_async(DNS_OP_RESET);
     }
     else {
         ErrorEnum err = dns_server_stop(ERR_OK);
         if (err != ERR_OK) print_error(err);
-        set_status(status_label, "Stopped", "dim-label");
+        set_status(dns_ui.status, "Stopped", "dim-label");
+    }
+}
+
+static void on_dns_switch_destroy(GtkWidget *widget, gpointer user_data) {
+    (void)widget;
+    (void)user_data;
+    dns_ui.sw = NULL;
+    dns_ui.status = NULL;
+}
+
+// GtkApplication "shutdown": the window is gone and the app is about to
+// exit. If Windows still points at 127.0.0.1, point it back now (UAC prompt);
+// main() stops the DNS server afterwards.
+static void on_app_shutdown(GApplication *app, gpointer user_data) {
+    (void)app;
+    (void)user_data;
+    // A switch change may still be running on its worker; let it finish so
+    // we know whether Windows was actually changed.
+    for (int i = 0; i < 700 && g_atomic_int_get(&dns_op_running); i++) g_usleep(100 * 1000);
+
+    if (system_dns_is_applied()) {
+        char *cmd = dns_command(DNS_OP_RESET);
+        ErrorEnum err = system_dns_reset(cmd);
+        g_free(cmd);
+        if (err != ERR_OK) {
+            print_error(err);
+            printf("Windows DNS가 아직 127.0.0.1입니다. readme 8번 명령으로 되돌려 주세요.\n");
+            fflush(stdout);
+        }
     }
 }
 
@@ -61,14 +210,17 @@ static GtkWidget* build_dns_elements() {
     GtkWidget* dns_switch = gtk_switch_new();
     GtkWidget* dns_switch_label = gtk_label_new("DNS Server Activate");
     GtkWidget* status_label = gtk_label_new("Stopped");
-    GtkWidget* hint_label = gtk_label_new("To use it, set your network adapter's DNS server to 127.0.0.1");
+    GtkWidget* hint_label = gtk_label_new("켜면 Windows DNS가 127.0.0.1로 바뀌고, 끄거나 앱을 닫으면 원래대로 돌아갑니다 (관리자 권한 필요)");
     gtk_widget_add_css_class(dns_switch_label, "title-2");
     gtk_widget_add_css_class(dns_switch, "big-switch");
     gtk_widget_add_css_class(status_label, "title-4");
     gtk_widget_add_css_class(status_label, "dim-label");
     gtk_widget_add_css_class(hint_label, "dim-label");
     gtk_widget_set_valign(dns_switch, GTK_ALIGN_CENTER);
+    dns_ui.sw = GTK_SWITCH(dns_switch);
+    dns_ui.status = GTK_LABEL(status_label);
     g_signal_connect(dns_switch, "notify::active", G_CALLBACK(on_dns_switch_toggled), status_label);
+    g_signal_connect(dns_switch, "destroy", G_CALLBACK(on_dns_switch_destroy), NULL);
 
     gtk_widget_set_margin_top(vbox, 60);
     gtk_box_append(GTK_BOX(vbox), hbox);
@@ -278,6 +430,76 @@ static void on_save_upstream_clicked(GtkButton *button, gpointer user_data) {
     }
 }
 
+// Windows DNS change/restore commands ---------------------------------------
+
+typedef struct {
+    DnsOpKind kind;
+    GtkEntry *entry;
+} CmdCtx;
+
+static void save_dns_command(CmdCtx *cctx, const char *text) {
+    g_mutex_lock(&g_state_mutex);
+    ErrorEnum err = (cctx->kind == DNS_OP_APPLY) ? settings_set_dns_apply_cmd(&g_settings, text)
+                                                 : settings_set_dns_reset_cmd(&g_settings, text);
+    if (err == ERR_OK) settings_save(SETTINGS_PATH, &g_settings);
+    // Show what's actually stored (an empty field becomes the default).
+    char *stored = g_strdup((cctx->kind == DNS_OP_APPLY) ? g_settings.dns_apply_cmd : g_settings.dns_reset_cmd);
+    g_mutex_unlock(&g_state_mutex);
+
+    if (err == ERR_OK) {
+        gtk_editable_set_text(GTK_EDITABLE(cctx->entry), stored);
+        gtk_widget_remove_css_class(GTK_WIDGET(cctx->entry), "error");
+    } else {
+        gtk_widget_add_css_class(GTK_WIDGET(cctx->entry), "error"); // too long
+    }
+    g_free(stored);
+}
+
+static void on_save_dns_cmd_clicked(GtkWidget *widget, gpointer user_data) {
+    (void)widget;
+    CmdCtx *cctx = user_data;
+    save_dns_command(cctx, gtk_editable_get_text(GTK_EDITABLE(cctx->entry)));
+}
+
+static void on_default_dns_cmd_clicked(GtkButton *button, gpointer user_data) {
+    (void)button;
+    save_dns_command((CmdCtx *)user_data, ""); // empty = default
+}
+
+static GtkWidget* build_dns_command_row(const char *title, DnsOpKind kind) {
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    gtk_widget_set_margin_start(box, 20);
+    gtk_widget_set_margin_end(box, 20);
+
+    GtkWidget *label = gtk_label_new(title);
+    gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    GtkWidget *entry = gtk_entry_new();
+    gtk_widget_set_hexpand(entry, TRUE);
+    gtk_widget_add_css_class(entry, "monospace");
+    GtkWidget *save_btn = gtk_button_new_with_label("저장");
+    GtkWidget *default_btn = gtk_button_new_with_label("기본값");
+
+    char *cmd = dns_command(kind);
+    gtk_editable_set_text(GTK_EDITABLE(entry), cmd);
+    g_free(cmd);
+
+    CmdCtx *cctx = g_new(CmdCtx, 1);
+    cctx->kind = kind;
+    cctx->entry = GTK_ENTRY(entry);
+    g_signal_connect_data(save_btn, "clicked", G_CALLBACK(on_save_dns_cmd_clicked), cctx, free_ctx, 0);
+    g_signal_connect(entry, "activate", G_CALLBACK(on_save_dns_cmd_clicked), cctx);
+    g_signal_connect(default_btn, "clicked", G_CALLBACK(on_default_dns_cmd_clicked), cctx);
+
+    gtk_box_append(GTK_BOX(row), entry);
+    gtk_box_append(GTK_BOX(row), save_btn);
+    gtk_box_append(GTK_BOX(row), default_btn);
+    gtk_box_append(GTK_BOX(box), label);
+    gtk_box_append(GTK_BOX(box), row);
+    return box;
+}
+
 static GtkWidget* build_settings_page() {
     GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 20);
 
@@ -327,9 +549,19 @@ static GtkWidget* build_settings_page() {
     gtk_box_append(GTK_BOX(upstream_hbox), save_btn);
     gtk_box_append(GTK_BOX(upstream_hbox), upstream_hint);
 
+    GtkWidget *cmd_hint = gtk_label_new("DNS 스위치를 켜고 끌 때 관리자 권한 PowerShell로 실행됩니다. 비워 두고 저장하면 기본값이 됩니다.");
+    gtk_widget_add_css_class(cmd_hint, "dim-label");
+    gtk_label_set_xalign(GTK_LABEL(cmd_hint), 0.0);
+    gtk_label_set_wrap(GTK_LABEL(cmd_hint), TRUE);
+    gtk_widget_set_margin_start(cmd_hint, 20);
+
     gtk_box_append(GTK_BOX(vbox), enabled_hbox);
     gtk_box_append(GTK_BOX(vbox), ipv6_hbox);
     gtk_box_append(GTK_BOX(vbox), upstream_hbox);
+    gtk_box_append(GTK_BOX(vbox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
+    gtk_box_append(GTK_BOX(vbox), build_dns_command_row("Windows DNS 변경 명령 (스위치 켤 때)", DNS_OP_APPLY));
+    gtk_box_append(GTK_BOX(vbox), build_dns_command_row("Windows DNS 복원 명령 (스위치 끌 때 / 앱 종료 시)", DNS_OP_RESET));
+    gtk_box_append(GTK_BOX(vbox), cmd_hint);
 
     return vbox;
 }
@@ -346,12 +578,25 @@ static GtkWidget* build_settings_page() {
 static struct {
     GtkListBox *listbox;
     GtkLabel *counter;
+    guint timer_id;
     int rows;
     long total;
     long blocked;
 } log_view;
 
+// When the window closes, the log widgets are destroyed but the timer would
+// keep firing and touch freed widgets; stop it here.
+static void on_log_listbox_destroy(GtkWidget *widget, gpointer user_data) {
+    (void)widget;
+    (void)user_data;
+    if (log_view.timer_id) g_source_remove(log_view.timer_id);
+    log_view.timer_id = 0;
+    log_view.listbox = NULL;
+    log_view.counter = NULL;
+}
+
 static void update_log_counter(void) {
+    if (log_view.counter == NULL) return;
     char buf[96];
     g_snprintf(buf, sizeof(buf), "전체 %ld건 · 차단 %ld건", log_view.total, log_view.blocked);
     gtk_label_set_text(log_view.counter, buf);
@@ -439,7 +684,8 @@ static GtkWidget* build_log_page() {
     log_view.total = 0;
     log_view.blocked = 0;
     update_log_counter();
-    g_timeout_add(250, drain_log, NULL);
+    log_view.timer_id = g_timeout_add(250, drain_log, NULL);
+    g_signal_connect(listbox, "destroy", G_CALLBACK(on_log_listbox_destroy), NULL);
 
     return vbox;
 }
@@ -494,6 +740,7 @@ static void activate(GtkApplication *app, gpointer data) {
 ErrorEnum gui_start() {
     GtkApplication* app = gtk_application_new("com.addns.app", G_APPLICATION_DEFAULT_FLAGS);
     g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
+    g_signal_connect(app, "shutdown", G_CALLBACK(on_app_shutdown), NULL);
     
     int status = g_application_run(G_APPLICATION(app), 0, NULL);
     
