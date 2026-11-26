@@ -1,6 +1,5 @@
 *.o
 *.d
-*.exe
 app
 
 # Generated at runtime by app_state_init(); each has a default

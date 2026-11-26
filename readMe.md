@@ -1,9 +1,12 @@
 # 우범윤 선생님을 위한 실행 안내 (이건 임영민이 썼습니다):
+0. app.exe가 repo에 **있다면** 그냥 실행 (최신 버전은 아래 1~8 안 해도 될 수 있음)
+(1~5: app.exe가 없을 때)
 1. ```pacman -S mingw-w64-ucrt-x86_64-gtk4```를 UCRT64에서 실행시켜서 gtk4 설치
 2. ```pacman -S mingw-w64-ucrt-x86_64-make```를 UCRT64에서 실행시켜서 make 설치
 3. ```C:\msys64\ucrt64\bin```를 Windows PATH에 넣음 
 4. Ad-DNS-Project 디렉토리 가서 mingw32-make 실행
 5. ```./app.exe``` 실행
+(6~8: DNS 서버가 안 바뀔 때)
 6. DNS 서버를 바꾸기 위해 
     ```
     Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses 127.0.0.1
