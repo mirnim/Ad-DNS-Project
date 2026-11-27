@@ -1,4 +1,20 @@
 # 우범윤 선생님을 위한 실행 안내 (이건 임영민이 썼습니다):
+쓴 사람:
+임영민: 
+- dns_server.c/h + system_dns.c/h
+- gui.c/h의 구조/메인 부분 + gui.c의 DNS 서버 부분 부분 + .css
+- main.c
+- errors.h
+- print_errors.c
+- agents.md/readMe.md/Makefile/.gitignore
+- 파일 구조 (폴더 등)
+김지오: 
+- app_state.c/h, types.h
+- query_filter.c/h
+- gui.c의 Blacklist/Whitelist/Settings/Log 부분
+- List/Log/Settings 폴더 속 파일
+
+
 0. app.exe가 repo에 **있다면** 그냥 실행 (최신 버전은 아래 1~8 안 해도 될 수 있음)
 (1~5: app.exe가 없을 때)
 1. ```pacman -S mingw-w64-ucrt-x86_64-gtk4```를 UCRT64에서 실행시켜서 gtk4 설치

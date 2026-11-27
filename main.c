@@ -5,6 +5,7 @@
 #include "errors.h"
 #include "print_errors.h"
 
+// 누가 썼는지는 readMe.md를 참고해주세요
 int main() {
     app_state_init();
     ErrorEnum err = gui_start();
