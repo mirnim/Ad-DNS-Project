@@ -61,14 +61,30 @@ static void dns_op_data_free(gpointer data) {
     g_free(d);
 }
 
-// Copy of the configured command (or the default if it's empty).
-static char *dns_command(DnsOpKind kind) {
+// Copy of the configured command (or the default if it's empty), exactly as
+// stored -- used to fill the Settings fields.
+static char *dns_command_raw(DnsOpKind kind) {
     g_mutex_lock(&g_state_mutex);
     const char *cmd = (kind == DNS_OP_APPLY) ? g_settings.dns_apply_cmd : g_settings.dns_reset_cmd;
     if (cmd[0] == '\0') cmd = (kind == DNS_OP_APPLY) ? DEFAULT_DNS_APPLY_CMD : DEFAULT_DNS_RESET_CMD;
     char *copy = g_strdup(cmd);
     g_mutex_unlock(&g_state_mutex);
     return copy;
+}
+
+// The command to actually run: like dns_command_raw, but with {servers}
+// replaced according to the IPv6 setting.
+static char *dns_command(DnsOpKind kind) {
+    char *raw = dns_command_raw(kind);
+
+    g_mutex_lock(&g_state_mutex);
+    bool ipv6 = g_settings.ipv6_enabled != 0;
+    g_mutex_unlock(&g_state_mutex);
+
+    GString *cmd = g_string_new(raw);
+    g_free(raw);
+    g_string_replace(cmd, DNS_SERVERS_PLACEHOLDER, ipv6 ? "'127.0.0.1','::1'" : "'127.0.0.1'", 0);
+    return g_string_free(cmd, FALSE);
 }
 
 // Moves the switch without running on_dns_switch_toggled again.
@@ -481,7 +497,7 @@ static GtkWidget* build_dns_command_row(const char *title, DnsOpKind kind) {
     GtkWidget *save_btn = gtk_button_new_with_label("저장");
     GtkWidget *default_btn = gtk_button_new_with_label("기본값");
 
-    char *cmd = dns_command(kind);
+    char *cmd = dns_command_raw(kind); // show {servers} as-is, not filled in
     gtk_editable_set_text(GTK_EDITABLE(entry), cmd);
     g_free(cmd);
 
@@ -549,7 +565,7 @@ static GtkWidget* build_settings_page() {
     gtk_box_append(GTK_BOX(upstream_hbox), save_btn);
     gtk_box_append(GTK_BOX(upstream_hbox), upstream_hint);
 
-    GtkWidget *cmd_hint = gtk_label_new("DNS 스위치를 켜고 끌 때 관리자 권한 PowerShell로 실행됩니다. 비워 두고 저장하면 기본값이 됩니다.");
+    GtkWidget *cmd_hint = gtk_label_new("DNS 스위치를 켜고 끌 때 관리자 권한 PowerShell로 실행됩니다. {servers}는 IPv6 설정에 따라 '127.0.0.1','::1' 또는 '127.0.0.1'로 바뀝니다. 비워 두고 저장하면 기본값이 됩니다.");
     gtk_widget_add_css_class(cmd_hint, "dim-label");
     gtk_label_set_xalign(GTK_LABEL(cmd_hint), 0.0);
     gtk_label_set_wrap(GTK_LABEL(cmd_hint), TRUE);
