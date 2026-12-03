@@ -15,8 +15,8 @@
 - List/Log/Settings 폴더 속 파일
 
 
-0. app.exe가 repo에 **있다면** 그냥 실행 (최신 버전은 아래 1~8 안 해도 될 수 있음)
-(1~5: app.exe가 없을 때)
+0. app.exe가 repo에 **있다면** 그냥 실행 (최신 버전은 아래 1\~8 안 해도 될 수 있음)
+(1\~5: app.exe가 없을 때)
 1. ```pacman -S mingw-w64-ucrt-x86_64-gtk4```를 UCRT64에서 실행시켜서 gtk4 설치
 2. ```pacman -S mingw-w64-ucrt-x86_64-make```를 UCRT64에서 실행시켜서 make 설치
 3. ```C:\msys64\ucrt64\bin```를 Windows PATH에 넣음 
